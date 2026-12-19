@@ -1,148 +1,143 @@
+#This was made by ZEXXY H4X
+#This was made by ZEXXY H4X 
+#This was made by ZEXXY H4X 
+#This was made by ZEXXY H4X 
+#This was made by ZEXXY H4X
 from flask import Flask, jsonify
 import aiohttp
 import asyncio
 import json
-from pathlib import Path
-import os
 from byte import encrypt_api, Encrypt_ID
-from visit_count_pb2 import Info
+from visit_count_pb2 import Info  # Import the generated protobuf class
 
 app = Flask(__name__)
 
-BASE_DIR = Path(__file__).resolve().parent
-
 def load_tokens(server_name):
-    env_key = f"FF_TOKEN_{server_name.upper()}"
-    env_token = os.getenv(env_key, "").strip()
-    if env_token and env_token != "N/A":
-        return [env_token]
-    server_name = server_name.upper()
-    if server_name == "IND":
-        path = BASE_DIR / "token_ind.json"
-    elif server_name in {"BR", "US", "SAC", "NA"}:
-        path = BASE_DIR / "token_br.json"
-    else:
-        path = BASE_DIR / "token_bd.json"
-
-    if not path.exists():
-        return []
-
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return [
-            item["token"].strip()
-            for item in data
-            if isinstance(item, dict)
-            and isinstance(item.get("token"), str)
-            and item["token"].strip()
-            and item["token"].strip() != "N/A"
-        ]
-    except Exception as exc:
-        app.logger.exception("Token file error: %s", exc)
+        if server_name == "IND":
+            path = "token_ind.json"
+        elif server_name in {"BR", "US", "SAC", "NA"}:
+            path = "token_br.json"
+        else:
+            path = "token_bd.json"
+
+        with open(path, "r") as f:
+            data = json.load(f)
+
+        tokens = [item["token"] for item in data if "token" in item and item["token"] not in ["", "N/A"]]
+        return tokens
+    except Exception as e:
+        app.logger.error(f"❌ Token load error for {server_name}: {e}")
         return []
 
 def get_url(server_name):
-    server_name = server_name.upper()
     if server_name == "IND":
         return "https://client.ind.freefiremobile.com/GetPlayerPersonalShow"
-    if server_name in {"BR", "US", "SAC", "NA"}:
+    elif server_name in {"BR", "US", "SAC", "NA"}:
         return "https://client.us.freefiremobile.com/GetPlayerPersonalShow"
-    return "https://clientbp.ggblueshark.com/GetPlayerPersonalShow"
+    else:
+        return "https://clientbp.ppmainecoonghj.com/GetPlayerPersonalShow"
 
 def parse_protobuf_response(response_data):
     try:
         info = Info()
         info.ParseFromString(response_data)
-        account = info.AccountInfo
-        return {
-            "uid": int(account.UID or 0),
-            "nickname": account.PlayerNickname or "",
-            "likes": int(account.Likes or 0),
-            "region": account.PlayerRegion or "",
-            "level": int(account.Levels or 0),
+        
+        player_data = {
+            "uid": info.AccountInfo.UID if info.AccountInfo.UID else 0,
+            "nickname": info.AccountInfo.PlayerNickname if info.AccountInfo.PlayerNickname else "",
+            "likes": info.AccountInfo.Likes if info.AccountInfo.Likes else 0,
+            "region": info.AccountInfo.PlayerRegion if info.AccountInfo.PlayerRegion else "",
+            "level": info.AccountInfo.Levels if info.AccountInfo.Levels else 0
         }
-    except Exception as exc:
-        app.logger.exception("Protobuf parsing error: %s", exc)
+        return player_data
+    except Exception as e:
+        app.logger.error(f"❌ Protobuf parsing error: {e}")
         return None
 
-async def single_request(server_name, uid, token):
-    url = get_url(server_name)
-    payload_hex = encrypt_api("08" + Encrypt_ID(str(uid)) + "1801")
-    payload = bytes.fromhex(payload_hex)
-
+async def visit(session, url, token, uid, data):
     headers = {
         "ReleaseVersion": "OB56",
         "X-GA": "v1 1",
         "Authorization": f"Bearer {token}",
-        "Content-Type": "application/octet-stream",
+        "Host": url.replace("https://", "").split("/")[0]
     }
-
-    timeout = aiohttp.ClientTimeout(total=15)
-    connector = aiohttp.TCPConnector(ssl=False)
-
-    async with aiohttp.ClientSession(
-        timeout=timeout, connector=connector
-    ) as session:
-        async with session.post(url, headers=headers, data=payload) as resp:
-            body = await resp.read()
-            return resp.status, body
-
-@app.get("/")
-def index():
-    return jsonify({
-        "ok": True,
-        "service": "Royal Visit API",
-        "mode": "safe diagnostic",
-        "usage": "/IND/<uid>",
-    })
-
-@app.get("/health")
-def health():
-    return jsonify({"ok": True})
-
-@app.get("/<string:server>/<int:uid>")
-def player_check(server, uid):
-    server = server.upper()
-
-    if uid <= 0:
-        return jsonify({"ok": False, "error": "Invalid UID"}), 400
-
-    tokens = load_tokens(server)
-    if not tokens:
-        return jsonify({
-            "ok": False,
-            "error": "Token missing. Set FF_TOKEN_IND (or provide a private token_ind.json).",
-            "server": server,
-        }), 500
-
     try:
-        status, body = asyncio.run(single_request(server, uid, tokens[0]))
-    except Exception as exc:
-        app.logger.exception("Upstream request failed")
-        return jsonify({
-            "ok": False,
-            "error": "Upstream request failed",
-            "detail": "Check server logs and token/network configuration.",
-        }), 502
+        async with session.post(url, headers=headers, data=data, ssl=False) as resp:
+            if resp.status == 200:
+                response_data = await resp.read()
+                return True, response_data
+            else:
+                return False, None
+    except Exception as e:
+        app.logger.error(f"❌ Visit error: {e}")
+        return False, None
 
-    result = {
-        "ok": status == 200,
-        "upstream_status": status,
-        "server": server,
-        "uid_requested": uid,
-    }
+async def send_until_1000_success(tokens, uid, server_name, target_success=1000):
+    url = get_url(server_name)
+    connector = aiohttp.TCPConnector(limit=0)
+    total_success = 0
+    total_sent = 0
+    first_success_response = None
+    player_info = None
 
-    if status == 200:
-        info = parse_protobuf_response(body)
-        if info:
-            result["player"] = info
-        else:
-            result["error"] = "Response received but protobuf could not be decoded"
+    async with aiohttp.ClientSession(connector=connector) as session:
+        encrypted = encrypt_api("08" + Encrypt_ID(str(uid)) + "1801")
+        data = bytes.fromhex(encrypted)
+
+        while total_success < target_success:
+            batch_size = min(target_success - total_success, 1000)
+            tasks = [
+                asyncio.create_task(visit(session, url, tokens[(total_sent + i) % len(tokens)], uid, data))
+                for i in range(batch_size)
+            ]
+            results = await asyncio.gather(*tasks)
+            
+            if first_success_response is None:
+                for success, response in results:
+                    if success and response is not None:
+                        first_success_response = response
+                        player_info = parse_protobuf_response(response)
+                        break
+            
+            batch_success = sum(1 for r, _ in results if r)
+            total_success += batch_success
+            total_sent += batch_size
+
+            print(f"Batch sent: {batch_size}, Success in batch: {batch_success}, Total success so far: {total_success}")
+
+    return total_success, total_sent, player_info
+
+@app.route('/<string:server>/<int:uid>', methods=['GET'])
+def send_visits(server, uid):
+    server = server.upper()
+    tokens = load_tokens(server)
+    target_success = 1000
+
+    if not tokens:
+        return jsonify({"error": "❌ No valid tokens found"}), 500
+
+    print(f"🚀 Sending visits to UID: {uid} using {len(tokens)} tokens")
+    print(f"Waiting for total {target_success} successful visits...")
+
+    total_success, total_sent, player_info = asyncio.run(send_until_1000_success(
+        tokens, uid, server,
+        target_success=target_success
+    ))
+
+    if player_info:
+        player_info_response = {
+            "fail": target_success - total_success,
+            "level": player_info.get("level", 0),
+            "likes": player_info.get("likes", 0),
+            "nickname": player_info.get("nickname", ""),
+            "region": player_info.get("region", ""),
+            "success": total_success,
+            "uid": player_info.get("uid", 0)
+        }
+        return jsonify(player_info_response), 200
     else:
-        # Do not expose the upstream response body/token material.
-        result["error"] = "Upstream rejected the request"
-
-    return jsonify(result), (200 if status == 200 else 502)
+        return jsonify({"error": "Could not decode player information"}), 500
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")))
+    app.run(host="0.0.0.0", port=5000)
