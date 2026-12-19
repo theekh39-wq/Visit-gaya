@@ -1,4 +1,5 @@
-flask
-aiohttp
-protobuf
-pycryptodome
+Flask>=3.0.0
+aiohttp>=3.9.0
+protobuf>=6.30.0
+pycryptodome>=3.20.0
+gunicorn>=22.0.0

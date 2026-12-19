@@ -12,6 +12,10 @@ app = Flask(__name__)
 BASE_DIR = Path(__file__).resolve().parent
 
 def load_tokens(server_name):
+    env_key = f"FF_TOKEN_{server_name.upper()}"
+    env_token = os.getenv(env_key, "").strip()
+    if env_token and env_token != "N/A":
+        return [env_token]
     server_name = server_name.upper()
     if server_name == "IND":
         path = BASE_DIR / "token_ind.json"
@@ -107,7 +111,7 @@ def player_check(server, uid):
     if not tokens:
         return jsonify({
             "ok": False,
-            "error": "No token file/token found",
+            "error": "Token missing. Set FF_TOKEN_IND (or provide a private token_ind.json).",
             "server": server,
         }), 500
 
@@ -118,7 +122,7 @@ def player_check(server, uid):
         return jsonify({
             "ok": False,
             "error": "Upstream request failed",
-            "detail": str(exc),
+            "detail": "Check server logs and token/network configuration.",
         }), 502
 
     result = {

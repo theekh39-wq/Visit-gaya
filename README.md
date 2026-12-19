@@ -1,21 +1,24 @@
-# Royal Visit API - safe fixed diagnostic build
+# Royal Visit API — diagnostic build
 
-This build fixes local file paths, timeout handling, HTTP error reporting,
-and protobuf parsing flow.
+This package performs one profile request per API call. It does not run bulk
+visits, loop until a target count, or retry automatically.
 
-It intentionally performs only ONE upstream request per API call. It does
-not generate hundreds/thousands of automated visits or retry until a target
-count is reached.
+## Deploy
+1. Upload the project files to your Python host.
+2. Set environment variable `FF_TOKEN_IND` to your own valid India-region JWT.
+   Do not paste JWTs into public chats or commit them to a ZIP/repository.
+3. Install dependencies from `requirements.txt`.
+4. Start with: `gunicorn app:app`
+5. Test `/health`, then `/IND/<UID>`.
 
-Before deployment:
-1. Copy your own `token_ind.json` beside `app.py`.
-2. Keep the token file private.
-3. Deploy with the included `vercel.json`.
-4. Test `/health`, then `/IND/<UID>`.
+Other region variables: `FF_TOKEN_BR` for BR/US/SAC/NA and `FF_TOKEN_BD`
+for other regions. The package intentionally contains no live JWT.
 
-Example:
-`/health`
-`/IND/123456789`
+## Routes
+- `/` service information
+- `/health` health check
+- `/<REGION>/<UID>` one profile lookup/request
 
-If the upstream server rejects the request, the API reports the HTTP status
-without exposing token data.
+A successful deployment still depends on a currently valid token, supported
+upstream endpoint/protocol, and host network access. The API cannot refresh
+expired JWTs automatically.
