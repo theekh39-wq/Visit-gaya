@@ -22,13 +22,13 @@ from utils import (
 
 app = Flask(__name__)
 
-DEFAULT_VISITS = 20
+DEFAULT_VISITS = 10000
 DEFAULT_TOKEN_DELAY = 1.05
-DEFAULT_MAX_CONCURRENCY = 20
+DEFAULT_MAX_CONCURRENCY = 200
 DEFAULT_MAX_ACCOUNTS = 0
 MIN_VALID_BODY_BYTES = 32
 REQUEST_TIMEOUT = 12
-MAX_STORED_JOBS = 20
+MAX_STORED_JOBS = 50
 
 _JOBS = {}
 _JOBS_LOCK = threading.Lock()
@@ -467,7 +467,7 @@ def index():
         "default_token_delay_sec": DEFAULT_TOKEN_DELAY,
         "endpoints": [
             "/send-visit?uid=10609031393",
-            "/send-visit?uid=10609031393&count=20&delay=1.05",
+            "/send-visit?uid=10609031393&count=10000&delay=1.05",
             "/send-visit?uid=10609031393&bg=1",
             "/status?job_id=<id>",
             "/refresh",
