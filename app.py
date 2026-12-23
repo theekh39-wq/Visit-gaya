@@ -619,6 +619,39 @@ def send_visit():
     }), 200
 
 
+
+
+# Wishlist integration (OB56, India server). Credentials are accepted via POST only.
+import wishlist_api as _wishlist_api
+
+@app.route("/wishlist", methods=["GET"])
+def wishlist_info():
+    return jsonify({
+        "service": "FF Wishlist API",
+        "region": "IND",
+        "login": "Guest UID + Password",
+        "endpoint": "/wishlist/add/guest/<item_id>",
+        "method": "POST",
+        "body": {"uid": "GUEST_UID", "password": "GUEST_PASSWORD"},
+        "note": "Credentials are not stored or returned. Use HTTPS."
+    })
+
+@app.route("/wishlist/add/guest/<int:item_id>", methods=["POST"])
+def wishlist_add_guest(item_id):
+    data = request.get_json(silent=True) or request.form
+    uid = str(data.get("uid", "")).strip()
+    password = str(data.get("password", "")).strip()
+    if not uid or not password:
+        return jsonify({"status": "error", "message": "uid and password are required in POST body"}), 400
+    if item_id <= 0:
+        return jsonify({"status": "error", "message": "Invalid item_id"}), 400
+    result, status_code = _wishlist_api.AddByGuest(item_id, uid, password)
+    if status_code == 200:
+        return jsonify({"status": "success", "uid": uid, "item_id": item_id, "message": "Wishlist request accepted"}), 200
+    # Avoid returning upstream internals or any token material.
+    return jsonify({"status": "failed", "uid": uid, "item_id": item_id, "message": "Wishlist request failed; check credentials, region, and game version"}), status_code
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=False, threaded=True)
