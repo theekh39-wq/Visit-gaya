@@ -127,23 +127,15 @@ def aes_decrypt_ob56(raw_bytes):
         return None
 
 
-def create_encrypted_uid_payload(uid):
-    raw_proto = b"\x08" + encode_varint(int(uid)) + b"\x10\x07"
+def create_encrypted_uid_payload(uid, region_code=7):
+    raw_proto = b"\x08" + encode_varint(int(uid)) + b"\x10" + encode_varint(int(region_code))
     return aes_encrypt_ob56(raw_proto)
 
 
 def build_ob56_login_fields(
-    dev_uuid,
-    stable_ip,
-    reg_upper,
-    sync_str,
-    open_id,
-    access_token,
-    ver=CLIENT_VERSION,
-    ver_code=CLIENT_VERSION_CODE,
-    variant="OB56_EXACT",
-    vercfg_sign="",
-    model="samsung SM-S908E",
+    dev_uuid, stable_ip, reg_upper, sync_str, open_id, access_token,
+    ver=CLIENT_VERSION, ver_code=CLIENT_VERSION_CODE, variant="OB56_EXACT",
+    vercfg_sign="", model="samsung SM-S908E",
 ):
     is_ind = str(reg_upper).upper() in ("IND", "IN")
     if is_ind:
@@ -158,158 +150,58 @@ def build_ob56_login_fields(
     if variant == "OB56_BAK":
         sign107 = vercfg_sign if vercfg_sign else "1.108e74e66cea27d2"
         return {
-            3: sync_str,
-            4: "free fire",
-            5: 1,
-            7: ver or CLIENT_VERSION,
-            8: "Android OS 13 / API-33 (TP1A.220624.014)",
-            9: "Handheld",
-            10: "WIFI",
-            11: "WIFI",
-            12: 1610,
-            13: 720,
-            14: "272",
-            15: "ARM64 FP ASIMD AES | 5606 | 8",
-            16: 7659,
-            17: "Adreno (TM) 610",
+            3: sync_str, 4: "free fire", 5: 1, 7: ver or CLIENT_VERSION,
+            8: "Android OS 13 / API-33 (TP1A.220624.014)", 9: "Handheld",
+            10: "WIFI", 11: "WIFI", 12: 1610, 13: 720, 14: "272",
+            15: "ARM64 FP ASIMD AES | 5606 | 8", 16: 7659, 17: "Adreno (TM) 610",
             18: "OpenGL ES 3.2 V@0615.98 (GIT@0c393b63cf, I94e2bd5684, 1746191168) (Date:05/02/25)",
-            19: f"Google|{dev_uuid}",
-            20: stable_ip,
-            21: "en",
-            22: open_id,
-            23: "4",
-            24: "Handheld",
-            25: model,
-            26: "IND" if is_ind else str(reg_upper).upper(),
-            29: access_token,
-            30: 1,
-            41: "WIFI",
-            42: "WIFI",
-            57: "7428b253defc164018c604a1ebbfebdf",
-            60: 105308,
-            61: 71075,
-            62: 2425,
-            64: 71203,
-            65: 105308,
-            66: 71203,
-            67: 105308,
-            73: 2,
-            74: lib_path if is_ind else "/data/app/com.dts.freefireth-IvlePL3CBy1rVOMJGfd-wA==/lib/arm64",
-            76: 1,
-            77: apk_path if is_ind else "2005116b63d621a3d42d55a46afff998|/data/app/com.dts.freefireth-IvlePL3CBy1rVOMJGfd-wA==/base.apk",
-            78: 3,
-            79: 2,
-            81: "64",
-            83: ver_code,
-            85: 3,
-            86: "OpenGLES2",
-            87: 4095,
-            88: 4,
-            92: 10123,
-            93: "android",
+            19: f"Google|{dev_uuid}", 20: stable_ip, 21: "en", 22: open_id,
+            23: "4", 24: "Handheld", 25: model,
+            26: "IND" if is_ind else str(reg_upper).upper(), 29: access_token, 30: 1,
+            41: "WIFI", 42: "WIFI", 57: "7428b253defc164018c604a1ebbfebdf",
+            60: 105308, 61: 71075, 62: 2425, 64: 71203, 65: 105308, 66: 71203, 67: 105308,
+            73: 2, 74: lib_path if is_ind else "/data/app/com.dts.freefireth-IvlePL3CBy1rVOMJGfd-wA==/lib/arm64",
+            76: 1, 77: apk_path if is_ind else "2005116b63d621a3d42d55a46afff998|/data/app/com.dts.freefireth-IvlePL3CBy1rVOMJGfd-wA==/base.apk",
+            78: 3, 79: 2, 81: "64", 83: ver_code, 85: 3, 86: "OpenGLES2", 87: 4095, 88: 4,
+            92: 10123, 93: "android",
             94: "KqsHT60SZJ2vbUIUIKXlL1vAhOPCowY+c96F3FQ1xVV6FLAULrqvG8rcurMU2tygUYH9ae+rcUYyH9rNoJ/pdHo7KP0=",
-            95: 21111207,
-            96: '{"cur_rate":null,"support_etc2":false}',
-            97: 1,
-            99: "4",
-            100: "4",
-            102: OB56_BAK_F102,
-            104: 49863,
-            105: 1,
+            95: 21111207, 96: '{"cur_rate":null,"support_etc2":false}', 97: 1,
+            99: "4", 100: "4", 102: OB56_BAK_F102, 104: 49863, 105: 1,
             106: hotfix_106 if is_ind else "https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|ac2c27398b1d5d95a4b6b6e04fa94066",
-            107: sign107,
-            108: OB56_BAK_F108,
+            107: sign107, 108: OB56_BAK_F108,
         }
 
     sign107 = vercfg_sign if (vercfg_sign and variant == "OB56_LIVE") else "1.d730388340c30660"
     return {
-        3: sync_str,
-        4: "free fire",
-        5: 1,
-        7: ver or CLIENT_VERSION,
-        8: "Android OS 9 / API-28 (TP1A.220624.014/S908EXXS2BWA2)",
-        9: "Handheld",
-        10: "AT&T",
-        11: "WIFI",
-        12: 1280,
-        13: 720,
-        14: "240",
-        15: "ARMv7 VFPv3 NEON | 2000 | 2",
-        16: 2998,
-        17: "Adreno (TM) 540",
-        18: "OpenGL ES 3.2 (4.5.0 NVIDIA 560.94)",
-        19: f"Google|{dev_uuid}",
-        20: stable_ip,
-        21: "en",
-        22: open_id,
-        23: "4",
-        24: "Handheld",
-        25: "samsung SM-S908E",
-        26: "IND" if is_ind else str(reg_upper).upper(),
-        29: access_token,
-        30: 1,
-        41: "AT&T",
-        42: "WIFI",
+        3: sync_str, 4: "free fire", 5: 1, 7: ver or CLIENT_VERSION,
+        8: "Android OS 9 / API-28 (TP1A.220624.014/S908EXXS2BWA2)", 9: "Handheld",
+        10: "AT&T", 11: "WIFI", 12: 1280, 13: 720, 14: "240",
+        15: "ARMv7 VFPv3 NEON | 2000 | 2", 16: 2998, 17: "Adreno (TM) 540",
+        18: "OpenGL ES 3.2 (4.5.0 NVIDIA 560.94)", 19: f"Google|{dev_uuid}",
+        20: stable_ip, 21: "en", 22: open_id, 23: "4", 24: "Handheld",
+        25: "samsung SM-S908E", 26: "IND" if is_ind else str(reg_upper).upper(),
+        29: access_token, 30: 1, 41: "AT&T", 42: "WIFI",
         57: "7428b253defc164018c604a1ebbfebdf",
-        60: 128886,
-        61: 113791,
-        62: 7998,
-        63: 5785,
-        64: 120361,
-        65: 128886,
-        66: 120361,
-        67: 128886,
-        73: 1,
-        74: lib_path,
-        76: 1,
-        77: apk_path,
-        78: 3,
-        79: 2,
-        81: "64",
-        83: ver_code,
-        85: 3,
-        86: "OpenGLES2",
-        87: 4095,
-        88: 4,
-        92: 9622,
-        93: "android",
+        60: 128886, 61: 113791, 62: 7998, 63: 5785, 64: 120361, 65: 128886, 66: 120361, 67: 128886,
+        73: 1, 74: lib_path, 76: 1, 77: apk_path, 78: 3, 79: 2, 81: "64",
+        83: ver_code, 85: 3, 86: "OpenGLES2", 87: 4095, 88: 4, 92: 9622, 93: "android",
         94: "KqsHT1hO1xhyQE4gOz5eq2jezkBXoumfV0v2eLvK19diMOQRnISUlcWJWKey66B09v/TlkvzDswFhx5cm+ApsbUHZxg=",
-        95: 61111207,
-        96: '{"cur_rate":null,"support_etc2":false}',
-        97: 1,
-        98: 1,
-        99: "4",
-        100: "4",
-        102: OB56_F102,
-        104: 66549,
-        105: 1,
-        106: hotfix_106,
-        107: sign107,
-        108: OB56_F108,
+        95: 61111207, 96: '{"cur_rate":null,"support_etc2":false}', 97: 1, 98: 1,
+        99: "4", 100: "4", 102: OB56_F102, 104: 66549, 105: 1,
+        106: hotfix_106, 107: sign107, 108: OB56_F108,
     }
 
 
 def create_encrypted_major_login_payload(
-    open_id,
-    access_token,
-    dev_uuid,
-    stable_ip,
-    region="BD",
-    variant="OB56_EXACT",
-    vercfg_sign="",
-    sync_ts=None,
+    open_id, access_token, dev_uuid, stable_ip, region="BD",
+    variant="OB56_EXACT", vercfg_sign="", sync_ts=None,
 ):
     ts = int(sync_ts if sync_ts is not None else datetime.now(timezone.utc).timestamp())
     sync_str = datetime.fromtimestamp(ts + 21600, timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     fields = build_ob56_login_fields(
-        dev_uuid=dev_uuid,
-        stable_ip=stable_ip,
-        reg_upper=region,
-        sync_str=sync_str,
-        open_id=open_id,
-        access_token=access_token,
-        variant=variant,
-        vercfg_sign=vercfg_sign,
+        dev_uuid=dev_uuid, stable_ip=stable_ip, reg_upper=region,
+        sync_str=sync_str, open_id=open_id, access_token=access_token,
+        variant=variant, vercfg_sign=vercfg_sign,
     )
     return aes_encrypt_ob56(build_proto(fields)), ts
 
@@ -428,21 +320,20 @@ def parse_proto_response(raw):
     if dec:
         candidates.insert(0, dec)
     for buf in candidates:
-        for off in (0, 64, 48, 32, 80, 16, 8):
+        for off in (0, 4, 8, 16, 32, 48, 64):
             if off >= len(buf):
                 continue
             tree, consumed = decode_proto_tree(buf[off:])
             if tree is not None and consumed == len(buf) - off and tree:
                 return tree
-    for buf in candidates:
-        for off in range(1, min(128, len(buf))):
-            if off in (64, 48, 32, 80, 16, 8):
+        for off in range(1, min(96, len(buf))):
+            if off in (4, 8, 16, 32, 48, 64):
                 continue
             tree, consumed = decode_proto_tree(buf[off:])
             if tree is not None and consumed == len(buf) - off and tree:
                 return tree
     for buf in candidates:
-        for off in (0, 64, 48, 32, 80, 16, 8):
+        for off in (0, 8, 16, 32, 48, 64):
             if off >= len(buf):
                 continue
             loose = decode_proto_loose(buf[off:])
@@ -518,33 +409,39 @@ def extract_major_login_result(response_bytes, fallback_region="BD"):
                 break
 
     jwt_meta = decode_jwt_payload(jwt_token)
-    lock_reg = str(jwt_meta.get("lock_region") or "").upper().strip()
-    jwt_reg = str(jwt_meta.get("region") or "").upper().strip()
-    noti_reg = str(jwt_meta.get("noti_region") or "").upper().strip()
-    fb_reg = str(fallback_region or "").upper().strip()
-
     region = ""
+
     if _is_ind_server(server_url):
         region = "IND"
-    elif lock_reg in REGION_SERVERS or lock_reg == "IN":
-        region = "IND" if lock_reg == "IN" else lock_reg
-    elif jwt_reg in REGION_SERVERS or jwt_reg == "IN":
-        region = "IND" if jwt_reg == "IN" else jwt_reg
+
+    if not region:
+        for key in ("lock_region", "region", "noti_region"):
+            val = str(jwt_meta.get(key) or "").upper().strip()
+            if val in REGION_SERVERS:
+                region = val
+                break
+            if val == "IN":
+                region = "IND"
+                break
 
     if not region:
         for fn in (2, 3, 12, 13):
             val = tree.get(fn)
             if isinstance(val, str):
                 cand = val.strip().upper()
-                if cand in REGION_SERVERS or cand == "IN":
-                    region = "IND" if cand == "IN" else cand
+                if cand in REGION_SERVERS:
+                    region = cand
+                    break
+                if cand == "IN":
+                    region = "IND"
                     break
 
-    if not region and (fb_reg in REGION_SERVERS or fb_reg == "IN"):
-        region = "IND" if fb_reg == "IN" else fb_reg
-
-    if not region and (noti_reg in REGION_SERVERS or noti_reg == "IN"):
-        region = "IND" if noti_reg == "IN" else noti_reg
+    if not region:
+        fb = str(fallback_region or "").upper().strip()
+        if fb in REGION_SERVERS:
+            region = fb
+        elif fb == "IN":
+            region = "IND"
 
     if not region:
         region = "BD"
@@ -552,11 +449,7 @@ def extract_major_login_result(response_bytes, fallback_region="BD"):
     if not server_url:
         server_url = REGION_SERVERS.get(region, "https://clientbp.ppmainecoonghj.com")
 
-    return {
-        "token": jwt_token,
-        "server_url": server_url,
-        "region": region,
-    }
+    return {"token": jwt_token, "server_url": server_url, "region": region}
 
 
 def extract_profile_info(response_bytes):
@@ -570,15 +463,15 @@ def extract_profile_info(response_bytes):
         region = basic.get(5, "").upper() if isinstance(basic.get(5), str) else ""
         level = int(basic.get(6, 0)) if isinstance(basic.get(6), int) else 0
         likes = int(basic.get(21, 0)) if isinstance(basic.get(21), int) else 0
+
         if uid_val == 0 and not nickname:
             return None
-        return {
-            "uid": uid_val,
-            "nickname": nickname,
-            "region": region,
-            "level": level,
-            "likes": likes,
-        }
+        if uid_val and not (100000 <= uid_val <= 999999999999):
+            return None
+        if level and not (0 <= level <= 1000):
+            return None
+
+        return {"uid": uid_val, "nickname": nickname, "region": region, "level": level, "likes": likes}
     except Exception:
         return None
 

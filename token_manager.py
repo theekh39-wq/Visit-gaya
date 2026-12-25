@@ -11,20 +11,10 @@ import sys
 import time
 import aiohttp
 from utils import (
-    AUTO_LOGIN_BASES,
-    CLIENT_VERSION,
-    CLIENT_VERSION_CODE,
-    GEN_AKEY,
-    GEN_HKEY,
-    GEN_UA_UNITY,
-    GEN_UVER,
-    RELEASE_VERSION,
-    create_encrypted_major_login_payload,
-    deterministic_ip,
-    deterministic_uuid,
-    extract_major_login_result,
-    get_server_url,
-    is_jwt_valid,
+    AUTO_LOGIN_BASES, CLIENT_VERSION, CLIENT_VERSION_CODE,
+    GEN_AKEY, GEN_HKEY, GEN_UA_UNITY, GEN_UVER, RELEASE_VERSION,
+    create_encrypted_major_login_payload, deterministic_ip,
+    deterministic_uuid, extract_major_login_result, get_server_url, is_jwt_valid,
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -33,15 +23,9 @@ TOKEN_BD_FILE = os.path.join(BASE_DIR, "token_bd.json")
 TOKEN_IND_FILE = os.path.join(BASE_DIR, "ind.json")
 TOKEN_IND_ALT_FILE = os.path.join(BASE_DIR, "token_ind.json")
 
-ACCOUNT_BD_CANDIDATES = (
-    "Account_bd.txt", "account_bd.txt", "Accounts_bd.txt", "accounts_bd.txt", "bd.txt", "BD.txt",
-)
-ACCOUNT_IND_CANDIDATES = (
-    "Account_ind.txt", "account_ind.txt", "Accounts_ind.txt", "accounts_ind.txt", "ind.txt", "IND.txt",
-)
-ACCOUNT_AUTO_CANDIDATES = (
-    "Account.txt", "account.txt", "Accounts.txt", "accounts.txt",
-)
+ACCOUNT_BD_CANDIDATES = ("Account_bd.txt", "account_bd.txt", "Accounts_bd.txt", "accounts_bd.txt", "bd.txt", "BD.txt")
+ACCOUNT_IND_CANDIDATES = ("Account_ind.txt", "account_ind.txt", "Accounts_ind.txt", "accounts_ind.txt", "ind.txt", "IND.txt")
+ACCOUNT_AUTO_CANDIDATES = ("Account.txt", "account.txt", "Accounts.txt", "accounts.txt")
 ACCOUNTS_JSON_CANDIDATES = ("accounts.json", "Account.json", "Accounts.json")
 PROXY_FILE_CANDIDATES = ("proxy.txt", "proxies.txt", "Proxy.txt", "Proxies.txt")
 
@@ -50,17 +34,12 @@ OAUTH_V1_URL = "https://100067.connect.garena.com/oauth/guest/token/grant"
 CLIENT_ID = 100067
 LOGIN_TIMEOUT = 15
 
-C_RST = "\033[0m"
-C_DIM = "\033[90m"
-C_WHT = "\033[1;97m"
-C_GRN = "\033[1;92m"
-C_RED = "\033[1;91m"
-C_YLW = "\033[1;93m"
-C_CYN = "\033[1;96m"
-
 _VERCFG_SIGN_CACHE = {}
 _WIN_LOGIN_BASE = {}
 _WIN_VARIANT = "OB56_EXACT"
+
+# ── BUG FIX 1: sab relevant regions ke liye vercfg_sign prefetch karo ──
+VERCFG_PREFETCH_REGIONS = ("BD", "IND", "SG", "BR", "US", "ME", "PK", "ID", "TH", "VN")
 
 
 def _search_dirs():
@@ -133,11 +112,7 @@ def _read_txt_accounts(path, preferred_region, seen, out):
                 if not uid or not password or uid in seen:
                     continue
                 seen.add(uid)
-                out.append({
-                    "uid": uid,
-                    "password": password,
-                    "preferred_region": preferred_region,
-                })
+                out.append({"uid": uid, "password": password, "preferred_region": preferred_region})
                 added += 1
     except Exception:
         pass
@@ -148,7 +123,6 @@ def load_accounts_with_sources():
     accounts = []
     seen = set()
     sources = []
-
     for folder in _search_dirs():
         for name in ACCOUNT_BD_CANDIDATES:
             p = os.path.join(folder, name)
@@ -165,10 +139,8 @@ def load_accounts_with_sources():
             n = _read_txt_accounts(p, "", seen, accounts)
             if n > 0:
                 sources.append(f"{name}({n})")
-
     if accounts:
         return accounts, sources
-
     for folder in _search_dirs():
         for jname in ACCOUNTS_JSON_CANDIDATES:
             jpath = os.path.join(folder, jname)
@@ -187,11 +159,7 @@ def load_accounts_with_sources():
                         pref = str(item.get("region") or "").upper()
                         if uid and password and uid not in seen:
                             seen.add(uid)
-                            accounts.append({
-                                "uid": uid,
-                                "password": password,
-                                "preferred_region": pref,
-                            })
+                            accounts.append({"uid": uid, "password": password, "preferred_region": pref})
                             added += 1
                 if added > 0:
                     sources.append(f"{jname}({added})")
@@ -236,13 +204,7 @@ def _read_token_file(path, default_region="BD"):
         if not tok or tok in seen or not is_jwt_valid(tok):
             continue
         seen.add(tok)
-        out.append({
-            "uid": uid,
-            "token": tok,
-            "region": reg,
-            "server_url": srv,
-            "updated_at": updated_at,
-        })
+        out.append({"uid": uid, "token": tok, "region": reg, "server_url": srv, "updated_at": updated_at})
     return out
 
 
@@ -299,13 +261,7 @@ def load_prebuilt_tokens():
                         if uid and tok and is_jwt_valid(tok):
                             reg = str(item.get("region") or "BD").upper()
                             srv = get_server_url(reg, item.get("server_url"))
-                            prebuilt[uid] = {
-                                "uid": uid,
-                                "token": tok,
-                                "server_url": srv,
-                                "region": reg,
-                                "updated_at": int(time.time()),
-                            }
+                            prebuilt[uid] = {"uid": uid, "token": tok, "server_url": srv, "region": reg, "updated_at": int(time.time())}
             except Exception:
                 pass
     return prebuilt
@@ -381,12 +337,8 @@ async def fetch_guest_oauth(session, uid, password, dev_uuid, proxy=None):
         "Accept-Encoding": "gzip",
     }
     form_data = {
-        "uid": str(uid),
-        "password": password,
-        "response_type": "token",
-        "client_type": "2",
-        "client_secret": GEN_HKEY,
-        "client_id": str(CLIENT_ID),
+        "uid": str(uid), "password": password, "response_type": "token",
+        "client_type": "2", "client_secret": GEN_HKEY, "client_id": str(CLIENT_ID),
     }
     try:
         async with session.post(OAUTH_V1_URL, data=form_data, headers=headers_v1, proxy=proxy) as resp:
@@ -406,14 +358,14 @@ async def fetch_major_login_auto(session, oauth_data, dev_uuid, stable_ip, prefe
     global _WIN_VARIANT
 
     pref = str(preferred_region or "").upper()
+    # ── BUG FIX 2: empty pref ko BD treat karo, cache key consistent rakho ──
+    pref_key = pref or "BD"
+
     bases = list(AUTO_LOGIN_BASES)
     if pref in ("IND", "IN"):
         bases.sort(key=lambda pair: 0 if pair[1] == "IND" else 1)
-    elif pref in _WIN_LOGIN_BASE:
-        win_base = _WIN_LOGIN_BASE[pref]
-        bases.sort(key=lambda pair: 0 if pair[0] == win_base else 1)
-    elif "" in _WIN_LOGIN_BASE and not pref:
-        win_base = _WIN_LOGIN_BASE[""]
+    elif pref_key in _WIN_LOGIN_BASE:
+        win_base = _WIN_LOGIN_BASE[pref_key]
         bases.sort(key=lambda pair: 0 if pair[0] == win_base else 1)
 
     variants = ["OB56_EXACT", "OB56_LIVE", "OB56_BAK"]
@@ -455,7 +407,7 @@ async def fetch_major_login_auto(session, oauth_data, dev_uuid, stable_ip, prefe
                     if resp.status == 200 and raw:
                         result = extract_major_login_result(raw, fallback_region=reg_guess)
                         if result:
-                            _WIN_LOGIN_BASE[pref] = login_base
+                            _WIN_LOGIN_BASE[pref_key] = login_base
                             _WIN_VARIANT = variant
                             return result, "OK"
                         last_err = f"ML_200_NO_JWT_{reg_guess}"
@@ -467,7 +419,6 @@ async def fetch_major_login_auto(session, oauth_data, dev_uuid, stable_ip, prefe
             except Exception as e:
                 last_err = f"ML_{type(e).__name__}_{reg_guess}"
                 break
-
     return None, last_err
 
 
@@ -487,25 +438,25 @@ async def login_single_account(session, semaphore, account, devices_map, proxies
     async with semaphore:
         oauth_data, oauth_err = await fetch_guest_oauth(session, uid, password, dev_uuid, proxy=proxy)
         if not oauth_data and proxy is not None:
-            oauth_data, oauth_err = await fetch_guest_oauth(session, uid, password, dev_uuid, proxy=None)
-            proxy = None
+            # ── BUG FIX 3: dono errors preserve karo ──
+            oauth_direct, oauth_err_direct = await fetch_guest_oauth(session, uid, password, dev_uuid, proxy=None)
+            if oauth_direct:
+                oauth_data = oauth_direct
+                proxy = None
+            else:
+                oauth_err = f"{oauth_err}|DIRECT:{oauth_err_direct}"
         if not oauth_data:
             return uid, None, oauth_err
 
         login_res, ml_err = await fetch_major_login_auto(
-            session,
-            oauth_data,
-            dev_uuid,
-            stable_ip,
-            preferred_region=pref_region,
-            proxy=proxy,
+            session, oauth_data, dev_uuid, stable_ip,
+            preferred_region=pref_region, proxy=proxy,
         )
         if not login_res:
             return uid, None, ml_err
 
         return uid, {
-            "uid": str(uid),
-            "token": login_res["token"],
+            "uid": str(uid), "token": login_res["token"],
             "server_url": login_res["server_url"],
             "region": login_res["region"],
             "updated_at": int(time.time()),
@@ -517,7 +468,6 @@ def _split_by_region(entries):
     ind_list = []
     seen_bd = set()
     seen_ind = set()
-
     for entry in entries:
         tok = str(entry.get("token") or "").strip()
         if not tok or not is_jwt_valid(tok):
@@ -531,33 +481,7 @@ def _split_by_region(entries):
             if tok not in seen_bd:
                 seen_bd.add(tok)
                 bd_list.append(entry)
-
     return bd_list, ind_list
-
-
-def _print_cli_progress(done, total, ok_cnt, fail_cnt, bd_cnt, ind_cnt, last_err, start_t, ci_mode=False):
-    elapsed = max(0.1, time.perf_counter() - start_t)
-    err_txt = f" {C_RED}ERR:{last_err[:28]}{C_RST}" if last_err and ok_cnt == 0 else ""
-    if ci_mode:
-        if done == total or done % 10 == 0 or done == 1:
-            print(
-                f"[{done}/{total}] OK:{ok_cnt} FAIL:{fail_cnt} BD:{bd_cnt} IND:{ind_cnt} ({elapsed:.1f}s)",
-                flush=True,
-            )
-        return
-    bar_len = 16
-    filled = int(bar_len * done / total) if total > 0 else bar_len
-    bar = "█" * filled + "░" * (bar_len - filled)
-    pct = int(100 * done / total) if total > 0 else 100
-    line = (
-        f"\r\033[2K {C_GRN}[{bar}]{C_RST} {C_WHT}{pct:3d}%{C_RST} "
-        f"{C_DIM}({done}/{total}){C_RST} "
-        f"{C_GRN}OK:{ok_cnt}{C_RST} {C_RED}FAIL:{fail_cnt}{C_RST} "
-        f"{C_CYN}BD:{bd_cnt}{C_RST} {C_YLW}IND:{ind_cnt}{C_RST} "
-        f"{C_DIM}{elapsed:.1f}s{C_RST}{err_txt}"
-    )
-    sys.stdout.write(line)
-    sys.stdout.flush()
 
 
 async def ensure_all_tokens(force=False, concurrency=12, max_accounts=None, verbose=False, ci_mode=False):
@@ -567,22 +491,13 @@ async def ensure_all_tokens(force=False, concurrency=12, max_accounts=None, verb
 
     if verbose:
         src_lbl = ", ".join(sources) if sources else "NONE"
-        print(
-            f"{C_GRN}[ZX TOKEN MANAGER]{C_RST} Loaded: {C_WHT}{len(accounts)}{C_RST} "
-            f"{C_DIM}({src_lbl}){C_RST} | Cached BD:{C_CYN}{len(saved_bd)}{C_RST} IND:{C_YLW}{len(saved_ind)}{C_RST}",
-            flush=True,
-        )
+        print(f"[ZX] Loaded: {len(accounts)} ({src_lbl}) | Cached BD:{len(saved_bd)} IND:{len(saved_ind)}", flush=True)
 
     if not accounts:
         if saved_all:
             trimmed = saved_all[:max_accounts] if max_accounts is not None else saved_all
             return trimmed, len(saved_all), 0, ""
         save_region_token_files([], [])
-        if verbose:
-            print(
-                f"{C_RED}[ERROR] Account.txt / accounts.txt paowa jayni ({BASE_DIR}){C_RST}",
-                flush=True,
-            )
         return [], 0, 0, "No accounts found in Account.txt / accounts.txt"
 
     cache_by_uid = {}
@@ -608,8 +523,6 @@ async def ensure_all_tokens(force=False, concurrency=12, max_accounts=None, verb
             pending.append(acc)
 
     if max_accounts is not None and not force and len(ready) >= max_accounts:
-        if verbose:
-            print(f"{C_GRN}[OK]{C_RST} Cached tokens already valid ({len(ready)} ready).", flush=True)
         return ready[:max_accounts], len(accounts), 0, ""
 
     if max_accounts is not None and not force:
@@ -626,21 +539,13 @@ async def ensure_all_tokens(force=False, concurrency=12, max_accounts=None, verb
         eff_conc = max(1, min(int(concurrency), 20))
         if verbose:
             px_lbl = f"Proxy:{len(proxies)}" if proxies else "DIRECT"
-            print(
-                f"{C_CYN}[LOGIN]{C_RST} Refreshing {C_WHT}{len(to_login)}{C_RST} accounts "
-                f"({C_YLW}T:{eff_conc}{C_RST} | {px_lbl})...",
-                flush=True,
-            )
+            print(f"[LOGIN] Refreshing {len(to_login)} accounts (T:{eff_conc} | {px_lbl})...", flush=True)
 
         semaphore = asyncio.Semaphore(eff_conc)
         ssl_ctx = ssl.create_default_context()
         ssl_ctx.check_hostname = False
         ssl_ctx.verify_mode = ssl.CERT_NONE
-        connector = aiohttp.TCPConnector(
-            family=socket.AF_INET,
-            limit=max(32, eff_conc * 3),
-            ssl=ssl_ctx,
-        )
+        connector = aiohttp.TCPConnector(family=socket.AF_INET, limit=max(32, eff_conc * 3), ssl=ssl_ctx)
         timeout = aiohttp.ClientTimeout(total=LOGIN_TIMEOUT, connect=5)
         start_t = time.perf_counter()
         done_cnt = 0
@@ -651,15 +556,13 @@ async def ensure_all_tokens(force=False, concurrency=12, max_accounts=None, verb
 
         try:
             async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
+                # ── BUG FIX 1 applied: sab regions prefetch karo ──
                 await asyncio.gather(
-                    fetch_vercfg_sign(session, "BD"),
-                    fetch_vercfg_sign(session, "IND"),
+                    *[fetch_vercfg_sign(session, r) for r in VERCFG_PREFETCH_REGIONS],
                     return_exceptions=True,
                 )
                 tasks = [
-                    asyncio.create_task(
-                        login_single_account(session, semaphore, acc, devices_map, proxies, i)
-                    )
+                    asyncio.create_task(login_single_account(session, semaphore, acc, devices_map, proxies, i))
                     for i, acc in enumerate(to_login)
                 ]
                 for fut in asyncio.as_completed(tasks):
@@ -683,22 +586,9 @@ async def ensure_all_tokens(force=False, concurrency=12, max_accounts=None, verb
                         prev = cache_by_uid.get(uid_k)
                         if prev and is_jwt_valid(prev.get("token", "")) and prev not in ready:
                             ready.append(prev)
-                    if verbose:
-                        _print_cli_progress(
-                            done_cnt,
-                            total_job,
-                            ok_cnt,
-                            login_failed,
-                            bd_live,
-                            ind_live,
-                            last_error,
-                            start_t,
-                            ci_mode=ci_mode,
-                        )
+                    if verbose and (done_cnt == total_job or done_cnt % 10 == 0 or done_cnt == 1):
+                        print(f"[{done_cnt}/{total_job}] OK:{ok_cnt} FAIL:{login_failed} BD:{bd_live} IND:{ind_live}", flush=True)
         finally:
-            if verbose and not ci_mode:
-                sys.stdout.write("\n")
-                sys.stdout.flush()
             all_valid = list(cache_by_uid.values())
             for item in saved_all:
                 if not item.get("uid") and is_jwt_valid(item.get("token", "")):
@@ -712,11 +602,6 @@ async def ensure_all_tokens(force=False, concurrency=12, max_accounts=None, verb
                 all_valid.append(item)
         bd_tokens, ind_tokens = _split_by_region(all_valid)
         save_region_token_files(bd_tokens, ind_tokens)
-        if verbose:
-            print(
-                f"{C_GRN}[OK]{C_RST} All cached tokens valid (use --force to re-login).",
-                flush=True,
-            )
 
     combined = bd_tokens + ind_tokens
     if max_accounts is not None:
@@ -727,11 +612,8 @@ async def ensure_all_tokens(force=False, concurrency=12, max_accounts=None, verb
 async def build_workflow_files(force=False, concurrency=12, limit=None, verbose=True, ci_mode=False):
     start_t = time.perf_counter()
     tokens, total_accounts, login_failed, last_error = await ensure_all_tokens(
-        force=force,
-        concurrency=concurrency,
-        max_accounts=limit,
-        verbose=verbose,
-        ci_mode=ci_mode,
+        force=force, concurrency=concurrency, max_accounts=limit,
+        verbose=verbose, ci_mode=ci_mode,
     )
     bd_tokens, ind_tokens = load_saved_tokens()
     if not os.path.exists(TOKEN_BD_FILE):
@@ -760,29 +642,21 @@ def main():
 
     ci_mode = args.ci or (os.environ.get("GITHUB_ACTIONS", "").lower() == "true")
     try:
-        summary = asyncio.run(
-            build_workflow_files(
-                force=args.force,
-                concurrency=args.concurrency,
-                limit=args.limit,
-                verbose=True,
-                ci_mode=ci_mode,
-            )
-        )
+        summary = asyncio.run(build_workflow_files(
+            force=args.force, concurrency=args.concurrency,
+            limit=args.limit, verbose=True, ci_mode=ci_mode,
+        ))
     except KeyboardInterrupt:
-        print(f"\n{C_RED}[STOPPED]{C_RST} Partial valid tokens saved to token_bd.json & ind.json.", flush=True)
+        print("\n[STOPPED] Partial valid tokens saved to token_bd.json & ind.json.", flush=True)
         return
 
-    color = C_GRN if summary["total_valid"] > 0 else C_RED
     print(
-        f"{color}[DONE]{C_RST} token_bd.json: {C_CYN}{summary['bd_tokens']}{C_RST} | "
-        f"ind.json: {C_YLW}{summary['ind_tokens']}{C_RST} | "
-        f"Failed: {C_RED}{summary['login_failed']}{C_RST} | "
-        f"Time: {C_DIM}{summary['time_taken_sec']}s{C_RST}",
+        f"[DONE] token_bd.json: {summary['bd_tokens']} | ind.json: {summary['ind_tokens']} | "
+        f"Failed: {summary['login_failed']} | Time: {summary['time_taken_sec']}s",
         flush=True,
     )
     if summary["last_error"] and summary["total_valid"] == 0:
-        print(f"{C_RED}[DETAIL]{C_RST} {summary['last_error']}", flush=True)
+        print(f"[DETAIL] {summary['last_error']}", flush=True)
     if ci_mode:
         print(json.dumps(summary, indent=2), flush=True)
 

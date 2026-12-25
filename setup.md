@@ -59,3 +59,21 @@ Updated README.md! Lines: 129
  * ছোট ও ক্লিয়ার API সেকশন: প্রতিটা এন্ডপয়েন্টের পাশে আলাদা রঙের GET ব্যাজ দিয়ে একদম শর্ট ও পরিষ্কারভাবে সব বুঝিয়ে দেওয়া হয়েছে (/, /send-visit?uid=..., &bg=1, /status?job_id=..., /refresh) এবং অপশনাল প্যারামিটারগুলো এক লাইনে সাজানো।
  * হাইলাইটেড লিংক বাটন: তোমার টেলিগ্রাম চ্যানেল ([https://t.me/jihad_x_leaker](https://t.me/jihad_x_leaker)) ও VIP Guest Account Gen ([https://vplink.in/zxaccgenvip](https://vplink.in/zxaccgenvip)) বাটনগুলো উপরে, Official Links টেবিলে, আর নিচে সুন্দরভাবে বসানো আছে।
 ডাউনলোড করে সরাসরি রিপোর রুট ফোল্ডারে রিপ্লেস করে দাও।
+
+
+## Telegram Admin Bot (optional)
+
+Set these environment variables before running `python app.py`:
+
+- `TELEGRAM_BOT_TOKEN` — token from BotFather.
+- `TELEGRAM_ADMIN_IDS` — comma-separated numeric Telegram user IDs allowed to use the bot.
+
+Commands: `/start`, `/help`, `/visit BD UID`, `/visit IND UID`, `/visit GLOBAL UID`, `/status`, `/info`. The `/visit` command performs profile lookup only; it does not trigger visit automation. Keep the bot token private and do not commit it to GitHub.
+
+Example (Termux/Linux):
+
+```bash
+export TELEGRAM_BOT_TOKEN='YOUR_BOT_TOKEN'
+export TELEGRAM_ADMIN_IDS='YOUR_TELEGRAM_USER_ID'
+python app.py
+```
